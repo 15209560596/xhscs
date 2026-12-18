@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>测测你的专属天赋</title>
+<style>
+  /* ===== 配色变量（莫兰迪色系）===== */
+  :root{
+    --bg:#F2EEE9;
+    --blue:#A8B8C8;
+    --green:#A9B7A4;
+    --pink:#C9AFAF;
+    --purple:#B5AEC0;
+    --deep-blue:#6B7F91;      /* 主天赋高亮 */
+    --deep-blue-d:#5A6D7E;
+    --green-soft:#9FB096;     /* 次要光谱条 */
+    --pink-soft:#C4A6A6;
+    --ink:#4A4A48;            /* 正文 */
+    --ink-soft:#7C7C78;       /* 辅助 */
+    --line:rgba(74,74,72,.16);
+    --line-strong:rgba(74,74,72,.28);
+    --card:rgba(255,255,255,.72);
+    --serif:Georgia,"Songti SC","Noto Serif SC",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  }
+
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    min-height:100vh;
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:15px;
+    line-height:1.7;
+    background-color:var(--bg);
+    /* 极淡莫兰迪渐变，透明度≤12% */
+    background-image:
+      radial-gradient(circle at 12% 10%, rgba(168,184,200,.12), transparent 42%),
+      radial-gradient(circle at 88% 20%, rgba(169,183,164,.10), transparent 40%),
+      radial-gradient(circle at 80% 84%, rgba(201,175,175,.12), transparent 44%),
+      radial-gradient(circle at 18% 90%, rgba(181,174,192,.10), transparent 42%);
+    background-attachment:fixed;
+  }
+
+  /* ===== 几何线条装饰（≤6 个，透明度 8%–20%，不遮挡文字）===== */
+  .deco{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0;}
+  .deco i{position:absolute;display:block;}
+  .deco .d1{width:150px;height:150px;border:1px solid var(--deep-blue);border-radius:50%;top:-56px;left:-48px;opacity:.12;}
+  .deco .d2{width:96px;height:96px;border:1px solid var(--green);bottom:44px;right:-34px;opacity:.16;transform:rotate(18deg);}
+  .deco .d3{width:1px;height:180px;background:var(--purple);top:22%;right:8px;opacity:.14;}
+  .deco .d4{width:120px;height:1px;background:var(--pink);bottom:20%;left:-30px;opacity:.16;transform:rotate(-32deg);}
+  .deco .d5{width:10px;height:10px;border:1px solid var(--deep-blue);border-radius:50%;top:14%;right:16%;opacity:.18;}
+  .deco .d6{width:56px;height:56px;left:6%;bottom:6%;opacity:.10;
+    background-image:radial-gradient(circle,var(--ink) 1px,transparent 1.4px);
+    background-size:12px 12px;}
+
+  /* ===== 布局容器 ===== */
+  .wrap{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:28px 20px 56px;min-height:100vh;}
+
+  /* 三屏切换：300ms 淡入淡出 */
+  .screen{display:none;opacity:0;transition:opacity .3s ease;}
+  .screen.active{opacity:1;}
+  .screen.fade-out{opacity:0 !important;}
+
+  .card{
+    background:var(--card);
+    border:1px solid rgba(255,255,255,.65);
+    border-radius:20px;
+    padding:34px 26px;
+    box-shadow:0 4px 24px rgba(0,0,0,.04);
+    backdrop-filter:blur(2px);
+  }
+
+  .overline{font-size:13px;letter-spacing:.18em;color:var(--ink-soft);margin-bottom:18px;}
+  h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.35;margin:0;}
+  h1{font-size:30px;letter-spacing:.02em;}
+  h2{font-size:22px;}
+  h3{font-size:16px;}
+  p{margin:0;}
+  .muted{color:var(--ink-soft);font-size:13px;}
+
+  /* ===== 封面 ===== */
+  .cover-tag{font-family:var(--serif);font-size:17px;color:var(--deep-blue);margin:16px 0 20px;line-height:1.6;}
+  .cover-intro{font-size:15px;color:var(--ink);margin-bottom:16px;}
+  .cover-sub{font-size:13px;color:var(--ink-soft);line-height:1.9;margin-bottom:28px;}
+  .cover-sub span{display:block;}
+
+  /* ===== 按钮 ===== */
+  .btn{
+    min-height:44px;padding:10px 22px;
+    border:1px solid var(--line-strong);border-radius:12px;
+    background:rgba(255,255,255,.55);color:var(--ink);
+    font-family:var(--sans);font-size:15px;cursor:pointer;
+    transition:background .2s,border-color .2s,color .2s;
+  }
+  .btn:hover{background:rgba(255,255,255,.95);}
+  .btn-primary{background:var(--deep-blue);color:#fff;border-color:var(--deep-blue);padding:12px 30px;font-size:16px;}
+  .btn-primary:hover{background:var(--deep-blue-d);}
+  .btn-ghost{min-height:44px;padding:8px 16px;font-size:14px;background:transparent;}
+  .btn:focus-visible,.option:focus-visible{outline:2px solid var(--deep-blue);outline-offset:2px;}
+
+  .foot-note{text-align:center;font-size:12px;color:var(--ink-soft);margin-top:22px;opacity:.85;}
+
+  /* ===== 答题 ===== */
+  .q-head{display:flex;align-items:center;justify-content:space-between;margin:6px 2px 12px;}
+  .q-head .count{font-family:var(--serif);font-size:15px;color:var(--ink-soft);}
+  .progress-track{height:3px;background:rgba(74,74,72,.07);border-radius:3px;overflow:hidden;flex:1;margin-left:16px;}
+  .progress-fill{height:100%;width:0;background:var(--deep-blue);border-radius:3px;transition:width .3s ease;}
+  .q-text{font-family:var(--serif);font-size:21px;line-height:1.5;margin:4px 0 24px;}
+  .options{display:flex;flex-direction:column;gap:10px;}
+  .option{
+    width:100%;min-height:52px;text-align:left;
+    display:flex;align-items:center;gap:14px;
+    border:1px solid var(--line);border-radius:14px;
+    background:rgba(255,255,255,.5);color:var(--ink);
+    padding:11px 15px;font-family:var(--sans);font-size:15px;cursor:pointer;
+    transition:background .2s,border-color .2s;
+  }
+  .option:hover{background:rgba(255,255,255,.95);border-color:var(--line-strong);}
+  .option .label{
+    flex:0 0 28px;width:28px;height:28px;border-radius:50%;
+    border:1px solid var(--line-strong);color:var(--ink-soft);
+    display:flex;align-items:center;justify-content:center;font-size:13px;
+  }
+  /* 选中后短暂高亮 250ms */
+  .option.selected{background:#E6ECF1;border-color:var(--deep-blue);}
+  .option.selected .label{background:var(--deep-blue);color:#fff;border-color:var(--deep-blue);}
+  .q-actions{margin-top:22px;display:flex;align-items:center;gap:12px;}
+  .btn:disabled{opacity:.35;cursor:not-allowed;}
+
+  /* ===== 结果 ===== */
+  .hero{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+  .hero .name-wrap{flex:1;min-width:150px;}
+  .hero .tagline{font-size:13px;color:var(--ink-soft);margin-bottom:4px;}
+  .hero .name{font-size:30px;}
+  .hero .pct{font-family:var(--serif);font-size:48px;line-height:1;color:var(--deep-blue);}
+  .tie-note{margin-top:10px;font-size:13px;color:var(--deep-blue);}
+  .definition{font-family:var(--serif);font-size:17px;color:var(--ink);margin:14px 0 14px;}
+  .tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px;}
+  .tag{font-size:13px;padding:4px 13px;border-radius:999px;background:rgba(169,183,164,.20);color:var(--ink);}
+
+  .sec{margin-top:26px;}
+  .sec-label{font-size:13px;letter-spacing:.06em;color:var(--ink-soft);margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+  .sec-label::before{content:"";width:14px;height:1px;background:var(--deep-blue);display:inline-block;opacity:.7;}
+  .para{font-size:15px;color:var(--ink);line-height:1.8;}
+
+  /* 光谱条 */
+  .spec-row{margin:13px 0;}
+  .spec-head{display:flex;justify-content:space-between;font-size:13px;color:var(--ink-soft);}
+  .spec-head .val{font-variant-numeric:tabular-nums;color:var(--ink);}
+  .spec-track{height:8px;background:rgba(74,74,72,.06);border-radius:6px;overflow:hidden;margin-top:6px;}
+  .spec-fill{height:100%;width:0;border-radius:6px;transition:width 1s cubic-bezier(.2,.7,.2,1);}
+  .spec-fill.main{background:var(--deep-blue);}
+  .spec-fill.g{background:var(--green-soft);}
+  .spec-fill.p{background:var(--pink-soft);}
+
+  .blind{background:rgba(201,175,175,.12);border-radius:14px;padding:14px 16px;font-size:14px;color:var(--ink);line-height:1.75;}
+  .actions{list-style:none;padding:0;margin:0;}
+  .actions li{position:relative;padding:8px 0 8px 22px;font-size:14px;color:var(--ink);line-height:1.7;}
+  .actions li::before{content:"";position:absolute;left:2px;top:16px;width:7px;height:7px;border-radius:50%;background:var(--purple);opacity:.8;}
+  .summary{font-family:var(--serif);font-size:16px;color:var(--deep-blue);margin-top:6px;}
+  .easter{text-align:center;font-family:var(--serif);font-size:14px;color:var(--ink-soft);margin-top:28px;padding-top:20px;border-top:1px solid var(--line);}
+  .result-btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px;}
+  .result-btns .btn{flex:1;min-width:140px;}
+  .toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%) translateY(10px);background:rgba(74,74,72,.92);color:#fff;font-size:13px;padding:8px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:10;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  @media (max-width:400px){
+    .wrap{padding:20px 14px 44px;}
+    .card{padding:28px 20px;}
+    h1{font-size:27px;}
+    .hero .pct{font-size:42px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- 装饰层 -->
+<div class="deco" aria-hidden="true">
+  <i class="d1"></i><i class="d2"></i><i class="d3"></i><i class="d4"></i><i class="d5"></i><i class="d6"></i>
+</div>
+
+<main class="wrap">
+
+  <!-- 1) 封面屏 -->
+  <section id="cover" class="screen active" style="display:block">
+    <div class="card">
+      <div class="overline">TALENT · 天赋探索</div>
+      <h1>测测你的专属天赋</h1>
+      <p class="cover-tag">你一直在用的能力，<br />可能就是你还没命名的天赋。</p>
+      <p class="cover-intro">跟风来测你的专属天赋——每个人都存在着与生俱来的天赋，只是它还没被你看见。10 道直觉选择题，选出属于你的那一项天赋。</p>
+      <p class="cover-sub"><span>不测性格，只看天赋。</span><span>10 道题 · 约 1 分钟 · 凭第一直觉作答。</span></p>
+      <button class="btn btn-primary" id="startBtn">开始测试</button>
+    </div>
+    <p class="foot-note">结果仅供自我探索与娱乐参考，不收集任何数据</p>
+  </section>
+
+  <!-- 2) 答题屏 -->
+  <section id="quiz" class="screen">
+    <div class="q-head">
+      <span class="count" id="qCount">第 1 / 10 题</span>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+    <div class="card">
+      <p class="q-text" id="qText"></p>
+      <div class="options" id="options"></div>
+      <div class="q-actions">
+        <button class="btn btn-ghost" id="prevBtn">← 上一题</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3) 结果屏 -->
+  <section id="result" class="screen">
+    <div class="card" id="resultCard"></div>
+    <p class="easter">天赋不是标签，是你最省力的那条路。</p>
+  </section>
+
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* =========================================================
+   状态与数据
+   ========================================================= */
+
+// 天赋维度顺序（页面中靠前者用于并列判定）
+const TALENT_ORDER = ['insight','creative','logic','express','action'];
+
+// 文案库：每项天赋的定义、关键词、分析素材、盲区、建议、组合素材
+const talents = {
+  insight:{
+    name:'洞察力', tagline:'看穿本质的洞察', definition:'看见没说出口的真相',
+    keywords:['共情敏锐','读懂情绪','看穿本质'],
+    daily:'你习惯先读氛围、再听内容，别人还没把话说完，你已经隐约感到了没被说出口的情绪',
+    advantage:'在需要理解人、安抚人、看清关系的场合，你总能先一步抓住真正的问题，让对方觉得“你懂我”，也让你在人群里显得温和而可靠',
+    note:'但也别忘了，感觉有时并不等于事实，给它一点验证，会让你的判断更稳，也更让人信服',
+    blindspot:'你太容易接收到别人的情绪，有时会把他人的起伏当成自己的责任，忘了先照顾好自己的边界。',
+    actions:['这周找一位朋友，先听完不评价，只复述你感受到的情绪。','把一次“我觉得……”先写在纸上，再问对方是不是这样。'],
+    comboFrag:'对人心的敏锐', comboAbility:'读懂没说出口的情绪',
+    summary:'你最省力的路，是先理解，再回应。'
+  },
+  creative:{
+    name:'创造力', tagline:'无中生有的想象', definition:'从没有里长出可能',
+    keywords:['脑洞常开','联想跳跃','无中生有'],
+    daily:'你常在一个念头还没成形时，就先看到了它好玩的样子，喜欢琢磨“如果……会怎样”，也愿意为一点好奇花上整个下午',
+    advantage:'在需要新点子、新玩法、新表达的场合，你总能源源不断抛出别人想不到的角度，让平常的事有了新鲜感',
+    note:'不过想法太多，有时会让收尾变难，挑一个把它做完，往往比想出十个更珍贵',
+    blindspot:'你的点子常跑在落实前面，热度一过就容易搁置；给灵感一个落地的期限，会少很多后来的遗憾。',
+    actions:['这周挑一个“要是能……”的念头，做出一个粗糙的小样。','随身记下三个突然冒出的点子，周末选一个动手试试。'],
+    comboFrag:'不循常规的想象', comboAbility:'给出意想不到的答案',
+    summary:'你的天赋，是把“不存在”变成“原来可以这样”。'
+  },
+  logic:{
+    name:'逻辑力', tagline:'抽丝剥茧的推理', definition:'把复杂拆成清楚',
+    keywords:['条理清晰','拆解推理','抓住结构'],
+    daily:'你习惯先弄清规则和结构，别人看到的是一团乱麻，你看到的却是可以一步步拆开的东西',
+    advantage:'在需要分析、规划、排查问题的场合，你能把模糊变清晰，让团队知道下一步该往哪里走，也让人心里踏实',
+    note:'只是世界并不总按逻辑运转，允许一点不确定，允许先试再想，会让你少些焦虑，也多些惊喜',
+    blindspot:'当信息还不完整时，你容易迟迟不肯决策；可有些答案，恰恰是在动手之后才慢慢浮现出来的。',
+    actions:['这周遇到难题，先画出它的结构和已知条件，再动手。','把一次纠结的决定写成“如果……那么……”，看哪条更站得住。'],
+    comboFrag:'抽丝剥茧的条理', comboAbility:'把复杂问题拆成步骤',
+    summary:'你的省力之处，是把混乱理成秩序。'
+  },
+  express:{
+    name:'表达力', tagline:'打动人心的表达', definition:'把心里话说进心里',
+    keywords:['善于共情','精准表达','感染他人'],
+    daily:'你很在意话怎么说出口，同一件事经你一讲，别人就容易听懂，也愿意多听一点，气氛常因此松下来',
+    advantage:'在需要沟通、说服、安抚、分享的场合，你能把想法变成别人愿意接受的语言，让信息真正抵达人心',
+    note:'但说得动人之外，也别忘了留一点时间听，好的表达常常始于认真倾听，而不是急着回应',
+    blindspot:'你有时太顾及听者的感受，把真实想法包得很软；其实适度直说，反而更能换来别人的信任。',
+    actions:['这周把一件复杂的事，用三句话讲给不懂的人听。','写一段两百字的分享给你信任的人，问他哪一句最打动他。'],
+    comboFrag:'恰到好处的表达', comboAbility:'让想法被别人听懂',
+    summary:'你的天赋，是让好想法被人听见。'
+  },
+  action:{
+    name:'执行力', tagline:'说到做到的行动', definition:'想到就去做完',
+    keywords:['动手即做','推进落地','说到做到'],
+    daily:'你更相信动手试出来的答案，别人还在讨论时，你已经做出一个可以看结果的雏形，行动是你的语言',
+    advantage:'在需要推进、落地、把事情收尾的场合，你是那个让计划真正变成结果的人，把“以后再说”变成“已经好了”',
+    note:'不过跑得太快时偶尔会忽略方向，出发前花一分钟确认目标，会让你走得更稳，也不容易白费力气',
+    blindspot:'你习惯先干起来，有时却跳过了想清楚这一步；一旦方向偏了，越努力反而离想要的结果越远。',
+    actions:['这周挑一件拖了很久的小事，今天先做满十五分钟。','把一个大目标拆成三步，先完成最容易的那一步给自己看。'],
+    comboFrag:'说到做到的推进', comboAbility:'把念头变成了现实',
+    summary:'你最省力的路，是边做边找到答案。'
+  }
+};
+
+// 题库：每题 5 个选项，按题目给定顺序呈现（选项标签 ≠ 天赋固定对应）
+const questions = [
+  { q:'走进一个陌生的房间，你最先注意到什么？', options:[
+    {label:'A',text:'谁在说话、说了什么',talent:'express'},
+    {label:'B',text:'人们的表情和情绪',talent:'insight'},
+    {label:'C',text:'空间的布置和细节',talent:'creative'},
+    {label:'D',text:'出口在哪、下一步做什么',talent:'action'},
+    {label:'E',text:'有没有需要解决的问题',talent:'logic'}
+  ]},
+  { q:'朋友向你倾诉烦恼，你的第一反应是？', options:[
+    {label:'A',text:'感受他的情绪',talent:'insight'},
+    {label:'B',text:'帮他理清事情的前因后果',talent:'logic'},
+    {label:'C',text:'说点什么让他觉得被理解',talent:'express'},
+    {label:'D',text:'想一个从没听过的比喻安慰他',talent:'creative'},
+    {label:'E',text:'问他“那接下来打算怎么办”',talent:'action'}
+  ]},
+  { q:'做一件新事情时，你更享受？', options:[
+    {label:'A',text:'先搞清楚底层规则',talent:'logic'},
+    {label:'B',text:'观察别人是怎么做的',talent:'insight'},
+    {label:'C',text:'自己瞎琢磨出玩法',talent:'creative'},
+    {label:'D',text:'直接上手试，边做边改',talent:'action'},
+    {label:'E',text:'和别人讨论、碰撞想法',talent:'express'}
+  ]},
+  { q:'你最容易在哪种场合被夸？', options:[
+    {label:'A',text:'“你思路很清晰”',talent:'logic'},
+    {label:'B',text:'“你好像总能看出别人没说出口的话”',talent:'insight'},
+    {label:'C',text:'“听你说话很舒服”',talent:'express'},
+    {label:'D',text:'“交给你就放心”',talent:'action'},
+    {label:'E',text:'“你的想法总是很新鲜”',talent:'creative'}
+  ]},
+  { q:'面对一道没有标准答案的难题，你会？', options:[
+    {label:'A',text:'想出很多种可能性',talent:'creative'},
+    {label:'B',text:'先感受最关键的痛点在哪',talent:'insight'},
+    {label:'C',text:'列出条件、逐步排除',talent:'logic'},
+    {label:'D',text:'找人聊聊，边说边想',talent:'express'},
+    {label:'E',text:'先做个小样试试水',talent:'action'}
+  ]},
+  { q:'你的房间或桌面通常是什么样子？', options:[
+    {label:'A',text:'有方便和人聊天的地方',talent:'express'},
+    {label:'B',text:'分类清楚、井井有条',talent:'logic'},
+    {label:'C',text:'常常在变，隔段时间就想换布局',talent:'creative'},
+    {label:'D',text:'有让我感到安心的小物件',talent:'insight'},
+    {label:'E',text:'工具齐全，随时能开工',talent:'action'}
+  ]},
+  { q:'什么最容易让你眼睛一亮？', options:[
+    {label:'A',text:'一个立刻能执行的机会',talent:'action'},
+    {label:'B',text:'一个细节里藏着的故事',talent:'insight'},
+    {label:'C',text:'一个漂亮而严谨的解法',talent:'logic'},
+    {label:'D',text:'一个从没想过的创意',talent:'creative'},
+    {label:'E',text:'一句恰到好处的表达',talent:'express'}
+  ]},
+  { q:'团队里，你常自然扮演的角色是？', options:[
+    {label:'A',text:'那个提出新点子的人',talent:'creative'},
+    {label:'B',text:'那个画出框架和流程的人',talent:'logic'},
+    {label:'C',text:'那个对外说清楚、对内讲明白的人',talent:'express'},
+    {label:'D',text:'那个察觉到气氛不对的人',talent:'insight'},
+    {label:'E',text:'那个把事情推到完成的人',talent:'action'}
+  ]},
+  { q:'一天中，你最有成就感的时刻是？', options:[
+    {label:'A',text:'把计划上的事全部做完',talent:'action'},
+    {label:'B',text:'弄明白了一件事的原理',talent:'logic'},
+    {label:'C',text:'说出了别人心里想说的话',talent:'express'},
+    {label:'D',text:'忽然读懂了某个人的心思',talent:'insight'},
+    {label:'E',text:'想出了一个自己喜欢的东西',talent:'creative'}
+  ]},
+  { q:'如果给你一个月自由时间，你最想？', options:[
+    {label:'A',text:'和不同的人聊天、写点什么',talent:'express'},
+    {label:'B',text:'做一件从没人做过的小东西',talent:'creative'},
+    {label:'C',text:'完成一个早就想做的项目',talent:'action'},
+    {label:'D',text:'安静地观察、记录，慢慢沉淀',talent:'insight'},
+    {label:'E',text:'弄懂一个一直想不通的问题',talent:'logic'}
+  ]}
+];
+
+// 运行时状态
+const state = {
+  phase:'cover',        // cover | quiz | result
+  current:0,            // 当前题号（0-based）
+  answers:new Array(10).fill(null), // 用户答案：天赋 id
+  locked:false          // 选中后的 250ms 锁，防止连点
+};
+
+/* =========================================================
+   屏幕切换（300ms 淡入淡出）
+   ========================================================= */
+function showScreen(id, onShown){
+  const cur = document.querySelector('.screen.active');
+  const next = document.getElementById(id);
+  const finish = ()=>{
+    if(cur && cur!==next){ cur.classList.remove('active','fade-out'); cur.style.display='none'; }
+    next.style.display='block';
+    void next.offsetWidth;            // 强制重排，触发淡入
+    next.classList.add('active');
+    window.scrollTo(0,0);
+    if(onShown) onShown();
+  };
+  if(cur && cur!==next){
+    cur.classList.add('fade-out');    // 先淡出
+    setTimeout(finish, 300);
+  } else { finish(); }
+}
+
+/* =========================================================
+   答题流程
+   ========================================================= */
+function startTest(){
+  state.phase='quiz';
+  state.current=0;
+  state.answers=new Array(questions.length).fill(null);
+  state.locked=false;
+  renderQuestion();
+  showScreen('quiz', updateProgress);
+}
+
+function updateProgress(){
+  const fill=document.getElementById('progressFill');
+  // 进度反映当前题号，第 1 题即 10%
+  fill.style.width = ((state.current+1)/questions.length*100)+'%';
+}
+
+function renderQuestion(){
+  const item=questions[state.current];
+  document.getElementById('qCount').textContent=`第 ${state.current+1} / ${questions.length} 题`;
+  document.getElementById('qText').textContent=item.q;
+  const box=document.getElementById('options');
+  box.innerHTML='';
+  item.options.forEach((opt,idx)=>{
+    const btn=document.createElement('button');
+    btn.className='option';
+    btn.type='button';
+    btn.dataset.idx=idx;
+    // 回到本题时保留已选状态
+    if(state.answers[state.current]===opt.talent) btn.classList.add('selected');
+    btn.innerHTML=`<span class="label">${opt.label}</span><span class="txt"></span>`;
+    btn.querySelector('.txt').textContent=opt.text;
+    btn.addEventListener('click',()=>selectOption(idx,btn));
+    box.appendChild(btn);
+  });
+  document.getElementById('prevBtn').disabled = state.current===0;
+  updateProgress();
+}
+
+// 选中：高亮 250ms 后自动进入下一题
+function selectOption(idx, btn){
+  if(state.locked) return;
+  state.locked=true;
+  const opt=questions[state.current].options[idx];
+  state.answers[state.current]=opt.talent;
+  btn.classList.add('selected');
+  setTimeout(()=>{
+    state.locked=false;
+    advance();
+  }, 250);
+}
+
+function advance(){
+  if(state.current < questions.length-1){
+    state.current++;
+    renderQuestion();
+  } else {
+    finishTest();
+  }
+}
+
+function goPrev(){
+  if(state.locked || state.current===0) return;
+  state.current--;
+  renderQuestion();
+}
+
+/* =========================================================
+   计分与结果计算（真实数据，五项之和恒为 100%）
+   ========================================================= */
+function computeResult(){
+  const scores={};
+  TALENT_ORDER.forEach(id=>scores[id]=0);
+  state.answers.forEach(t=>{ if(t && scores[t]!==undefined) scores[t]++; });
+
+  // 每题 5 个选项各含一种天赋，共 10 题 => 总分恒为 10，百分比 = 得分 × 10
+  const pct={};
+  TALENT_ORDER.forEach(id=>pct[id]=scores[id]*10);
+
+  // 排序：得分降序，同分取页面中靠前者
+  const sorted=TALENT_ORDER.slice().sort((a,b)=> scores[b]-scores[a] || TALENT_ORDER.indexOf(a)-TALENT_ORDER.indexOf(b));
+  const main=sorted[0];
+  const tiedTop=sorted.filter(id=>scores[id]===scores[main]);
+  const tie=tiedTop.length>=2;                 // 并列最高
+  const doubleMain=tie;                         // 第二高与主天赋并列 => 双主天赋解读
+  const second=sorted[1];
+
+  return {scores,pct,sorted,main,second,tie,doubleMain};
+}
+
+// 主天赋详细分析：拼接定义 + 日常表现 + 优势场景 + 温和提醒
+function buildAnalysis(id){
+  const t=talents[id];
+  return `${t.name}，${t.definition}。在日常里，${t.daily}。${t.advantage}。${t.note}。`;
+}
+
+// 组合解读：根据是否双主天赋选择模板
+function buildCombo(r){
+  const A=talents[r.main], B=talents[r.second];
+  if(r.doubleMain){
+    return `双主天赋：${A.name}与${B.name}在你身上不分高下——${A.comboFrag}与${B.comboFrag}同时在线，你既能${A.comboAbility}，也能${B.comboAbility}。不必二选一，它们彼此加分。`;
+  }
+  return `当${A.name}遇上${B.name}：${A.comboFrag}，配上${B.comboFrag}，让你${A.comboAbility}的同时，也能${B.comboAbility}。这份组合，往往比单一天赋更走得远。`;
+}
+
+function finishTest(){
+  state.phase='result';
+  const r=computeResult();
+  const t=talents[r.main];
+  const card=document.getElementById('resultCard');
+
+  // 光谱条：主天赋深灰蓝高亮，其余交替灰绿/灰粉
+  let specHtml='';
+  TALENT_ORDER.forEach((id,i)=>{
+    const cls = id===r.main ? 'main' : (i%2===0 ? 'g' : 'p');
+    specHtml += `<div class="spec-row">
+      <div class="spec-head"><span>${talents[id].name}</span><span class="val" data-pct="${r.pct[id]}">0%</span></div>
+      <div class="spec-track"><div class="spec-fill ${cls}" data-w="${r.pct[id]}"></div></div>
+    </div>`;
+  });
+
+  const actionsHtml=t.actions.map(a=>`<li>${a}</li>`).join('');
+
+  card.innerHTML=`
+    <div class="hero">
+      <div class="name-wrap">
+        <div class="tagline">${t.tagline}</div>
+        <h2 class="name">${t.name}</h2>
+      </div>
+      <div class="pct" id="heroPct" data-pct="${r.pct[r.main]}">0%</div>
+    </div>
+    ${r.tie ? '<p class="tie-note">你同时具备两种并列的天赋</p>' : ''}
+    <p class="definition">${t.definition}</p>
+    <div class="tags">${t.keywords.map(k=>`<span class="tag">${k}</span>`).join('')}</div>
+
+    <div class="sec">
+      <div class="sec-label">五项天赋光谱</div>
+      ${specHtml}
+    </div>
+
+    <div class="sec">
+      <div class="sec-label">主天赋 · 详细分析</div>
+      <p class="para">${buildAnalysis(r.main)}</p>
+    </div>
+
+    <div class="sec">
+      <div class="sec-label">组合解读</div>
+      <p class="para">${buildCombo(r)}</p>
+    </div>
+
+    <div class="sec">
+      <div class="sec-label">盲区提醒</div>
+      <div class="blind">${t.blindspot}</div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-label">给你的小建议</div>
+      <ul class="actions">${actionsHtml}</ul>
+    </div>
+
+    <div class="sec">
+      <div class="sec-label">一句话总结</div>
+      <p class="summary">${t.summary}</p>
+    </div>
+
+    <div class="result-btns">
+      <button class="btn btn-primary" id="copyBtn">复制我的结果</button>
+      <button class="btn" id="resetBtn">重新测试</button>
+    </div>
+  `;
+
+  // 屏幕淡入后启动数字递增与光谱条增长动画
+  showScreen('result', ()=>{
+    animateNumber(document.getElementById('heroPct'), r.pct[r.main], 900);
+    card.querySelectorAll('.val[data-pct]').forEach(el=>animateNumber(el, +el.dataset.pct, 900));
+    requestAnimationFrame(()=>{
+      card.querySelectorAll('.spec-fill').forEach(el=>{ el.style.width = el.dataset.w + '%'; });
+    });
+    document.getElementById('copyBtn').addEventListener('click',()=>copyResult(buildCopyText(r)));
+    document.getElementById('resetBtn').addEventListener('click',resetAll);
+  });
+}
+
+// 百分比数字平滑递增
+function animateNumber(el, target, dur){
+  if(!el) return;
+  const start=performance.now();
+  function frame(now){
+    const p=Math.min(1,(now-start)/dur);
+    const ease=1-Math.pow(1-p,3);
+    el.textContent=Math.round(target*ease)+'%';
+    if(p<1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+// 复制文案：按天赋顺序展示真实百分比 + 组合解读
+function buildCopyText(r){
+  const list=TALENT_ORDER.map(id=>`${talents[id].name} ${r.pct[id]}%`).join(' / ');
+  return `我的专属天赋是：${talents[r.main].name} ${r.pct[r.main]}%。五项天赋：${list}。${buildCombo(r)}`;
+}
+
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t=setTimeout(()=>el.classList.remove('show'),1800);
+}
+
+async function copyResult(text){
+  // 优先使用 navigator.clipboard
+  try{
+    if(navigator.clipboard && window.isSecureContext){
+      await navigator.clipboard.writeText(text);
+      toast('已复制到剪贴板');
+      return;
+    }
+  }catch(e){}
+  // 降级：临时 textarea + execCommand
+  try{
+    const ta=document.createElement('textarea');
+    ta.value=text;
+    ta.style.position='fixed';
+    ta.style.opacity='0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok=document.execCommand('copy');
+    document.body.removeChild(ta);
+    if(ok){ toast('已复制到剪贴板'); return; }
+  }catch(e){}
+  // 最终降级：选中文本提示，手动复制
+  window.prompt('自动复制失败，请手动复制以下结果：', text);
+}
+
+// 重新测试：清空状态回到封面
+function resetAll(){
+  state.phase='cover';
+  state.current=0;
+  state.answers=new Array(questions.length).fill(null);
+  state.locked=false;
+  showScreen('cover');
+}
+
+/* =========================================================
+   事件绑定与键盘操作
+   ========================================================= */
+document.getElementById('startBtn').addEventListener('click',startTest);
+document.getElementById('prevBtn').addEventListener('click',goPrev);
+
+// 键盘：答题时可用 A–E 或 1–5 选择，方向键上一题
+document.addEventListener('keydown',(e)=>{
+  if(state.phase!=='quiz' || state.locked) return;
+  const k=e.key.toLowerCase();
+  let idx=-1;
+  if(k>='a' && k<='e') idx=k.charCodeAt(0)-97;
+  else if(k>='1' && k<='5') idx=+k-1;
+  if(idx>=0 && idx<5){
+    const btn=document.querySelector(`.option[data-idx="${idx}"]`);
+    if(btn) selectOption(idx,btn);
+  } else if(e.key==='ArrowLeft'){ goPrev(); }
+});
+
+// 初始化（封面已默认显示）
+</script>
+</body>
+</html>
